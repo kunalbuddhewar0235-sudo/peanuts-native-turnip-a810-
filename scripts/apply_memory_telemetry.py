@@ -94,7 +94,7 @@ edit(
 edit(
  "src/freedreno/vulkan/tu_device.cc",
  "   _mesa_hash_table_destroy(device->bo_sizes, NULL);",
- "   /* Free retained zero-live entries used to preserve per-name peaks. */\n   hash_table_foreach(device->bo_sizes, entry) {\n      struct tu_debug_bos_entry *debug_bos = entry->data;\n      free((void *) debug_bos->name);\n      free(debug_bos);\n   }\n   _mesa_hash_table_destroy(device->bo_sizes, NULL);",
+ "   if (device->bo_sizes) {\n      /* Free retained zero-live entries used to preserve per-name peaks. */\n      hash_table_foreach(device->bo_sizes, entry) {\n         struct tu_debug_bos_entry *debug_bos = entry->data;\n         free((void *) debug_bos->name);\n         free(debug_bos);\n      }\n      _mesa_hash_table_destroy(device->bo_sizes, NULL);\n   }",
  "free telemetry records at device teardown")
 
 print("Telemetry patch applied. This reports named Turnip BOs only; it does not measure total KGSL residency, staging-only memory, or Peanuts Native guest image-cache memory.")
