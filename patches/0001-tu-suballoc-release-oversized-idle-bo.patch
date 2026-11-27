@@ -1,0 +1,25 @@
+diff --git a/src/freedreno/vulkan/tu_suballoc.cc b/src/freedreno/vulkan/tu_suballoc.cc
+index 0000000..0000000 100644
+--- a/src/freedreno/vulkan/tu_suballoc.cc
++++ b/src/freedreno/vulkan/tu_suballoc.cc
+@@ -88,6 +88,15 @@ tu_suballoc_bo_free(struct tu_suballocator *suballoc, struct tu_suballoc_bo *bo)
+    if (!bo->bo)
+       return;
+ 
++   /*
++    * Keep the normal-sized BO as a warm cache, but do not pin an oversized
++    * allocation in the suballocator for the rest of the device lifetime.
++    *
++    * Large one-off requests are allocated at max(size, default_size).  If
++    * such a BO becomes idle, dropping our reference lets the kernel reclaim
++    * it once outstanding GPU work has completed.  The refcount test below
++    * still protects BOs shared by in-flight users.
++    */
++   if (bo->bo->size > suballoc->default_size) {
++      tu_bo_finish(suballoc->dev, bo->bo);
++      return;
++   }
++
+    /* If we we held the last reference to this BO, so just move it to the
+     * suballocator for the next time we need to allocate.
+     */
