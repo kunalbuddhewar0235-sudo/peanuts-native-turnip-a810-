@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           bash -n build_turnip.sh
-          python3 -m py_compile scripts/apply_ndk_compat.py scripts/verify_driver_zip.py tests/test_validator.py tests/test_ndk_compat.py
+          python3 -m py_compile scripts/apply_ndk_compat.py scripts/apply_memory_telemetry.py scripts/verify_driver_zip.py tests/test_validator.py tests/test_ndk_compat.py
           python3 tests/test_validator.py
           python3 tests/test_ndk_compat.py
       - name: Build Turnip and ADPKG ZIP
