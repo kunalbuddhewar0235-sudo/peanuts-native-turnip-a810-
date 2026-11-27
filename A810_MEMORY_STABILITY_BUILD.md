@@ -8,6 +8,10 @@ This branch combines the conservative memory-stability guidance from `docs/MEMOR
 
 Run **Actions → Build Peanuts Native Turnip A810 → Run workflow** on branch `experimental/a810-memory-stability`. Keep defaults: Mesa ref `turnip/gen8`, NDK target API `33`, ADPKG min API `33`, Mesa SDK `36`, and blank Mesa commit. Import only the inner generated `peanuts-native-turnip-a810-*.zip`.
 
+## RAM-efficiency requirements
+
+See [RAM_EFFICIENCY_PLAN.md](RAM_EFFICIENCY_PLAN.md). The target is lower peak driver-owned memory and fewer allocation spikes, measured separately from Peanuts Native's guest image cache. The plan requires accurate heap budgets, reuse of fence-safe allocations, lazy transient allocation, and trimming only reclaimable resources. No arbitrary heap cap or unsafe cache purge is enabled.
+
 ## Memory policy
 
 Keep Mesa's default GMEM/SYSMEM autotuning. Do not globally force `TU_DEBUG=sysmem`, `TU_DEBUG=gmem`, `TU_AUTOTUNE_FLAGS=big_gmem`, guessed heap sizes, or allocator caps. The optional per-game `TU_DEBUG=sysmem` A/B diagnostic is documented in the stability plan and must not be treated as a default fix.
