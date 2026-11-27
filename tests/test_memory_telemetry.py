@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Exercise Turnip telemetry source edits against controlled Mesa fixtures."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+repo = Path(__file__).resolve().parents[1]
+patcher = repo / "scripts/apply_memory_telemetry.py"
+
+fixtures = {
+    "src/freedreno/vulkan/tu_device.h": """   /* Tracking of name -> size allocated for TU_DEBUG_BOS */
+   struct hash_table *bo_sizes;
+void
+tu_debug_bos_print_stats(struct tu_device *dev);
+""",
+    "src/freedreno/vulkan/tu_device.cc": """struct tu_debug_bos_entry {
+   uint32_t count;
+   uint64_t size;
+   const char *name;
+};
+   debug_bos->count++;
+   debug_bos->size += align(size, 4096);
+   mtx_unlock(&dev->bo_mutex);
+   debug_bos->count--;
+   debug_bos->size -= align(bo->size, 4096);
+   if (!debug_bos->count) {
+      _mesa_hash_table_remove(dev->bo_sizes, entry);
+      free((void *) debug_bos->name);
+      free(debug_bos);
+   }
+   mtx_unlock(&dev->bo_mutex);
+      mesa_logi("%30s: %4d bos, %lld kb\\n", debug_bos->name, debug_bos->count,
+                (long long) (debug_bos->size / 1024));
+   mesa_logi("submitted %d bos (%d MB)\\n", count, DIV_ROUND_UP(size, 1024));
+void
+tu_debug_bos_print_stats(struct tu_device *dev)
+{
+   if (likely(!dev->bo_sizes))
+      return;
+}
+   if (TU_DEBUG(BOS))
+      device->bo_sizes = _mesa_hash_table_create(NULL, _mesa_hash_string, _mesa_key_string_equal);
+   tu_memory_trace_finish(device);
+
+   if (FD_RD_DUMP(ENABLE))
+   _mesa_hash_table_destroy(device->bo_sizes, NULL);
+""",
+    "src/freedreno/vulkan/tu_knl.cc": """   if (result != VK_SUCCESS)
+      return result;
+
+   if ((mem_property & VK_MEMORY_PROPERTY_HOST_CACHED_BIT)
+""",
+}
+
+with tempfile.TemporaryDirectory() as tmp:
+    src = Path(tmp)
+    for rel, data in fixtures.items():
+        path = src / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(data, encoding="utf-8")
+
+    command = [sys.executable, str(patcher), str(src)]
+    subprocess.run(command, check=True)
+    snapshots = {
+        rel: (src / rel).read_text(encoding="utf-8")
+        for rel in fixtures
+    }
+    subprocess.run(command, check=True)
+    for rel, before in snapshots.items():
+        after = (src / rel).read_text(encoding="utf-8")
+        assert after == before, f"patcher is not idempotent for {rel}"
+
+    device_cc = snapshots["src/freedreno/vulkan/tu_device.cc"]
+    assert "bo_bytes_peak" in device_cc
+    assert "peak_size" in device_cc
+    assert "free((void *) debug_bos->name);" in device_cc
+    assert "free(debug_bos);" in device_cc
+    assert "hash_table_foreach(device->bo_sizes, entry)" in device_cc
+
+    # Fail closed if an expected upstream anchor is missing.
+    bad = src / "bad"
+    for rel, data in fixtures.items():
+        path = bad / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(data.replace("struct hash_table *bo_sizes;", "struct hash_table *renamed;"), encoding="utf-8")
+    failed = subprocess.run(
+        [sys.executable, str(patcher), str(bad)],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    )
+    assert failed.returncode != 0, "patcher must reject unexpected upstream source"
+
+print("Turnip telemetry patch fixture tests passed (not a full Mesa compile).")
