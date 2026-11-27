@@ -89,6 +89,10 @@ if (( NDK_MAJOR >= 29 )); then
   "$PY" "$ROOT/scripts/apply_ndk_compat.py" "$SRC"
 fi
 
+# Add telemetry at real KGSL BO allocation/final-release boundaries. This does not alter allocation policy.
+echo "==> Applying Turnip KGSL BO lifetime telemetry"
+"$PY" "$ROOT/scripts/apply_memory_telemetry.py" "$SRC"
+
 # Measurement baseline: do NOT apply the unmeasured suballocator policy patch.
 # Keep source allocator behavior unchanged until BO/staging telemetry identifies
 # a measured bottleneck. The patch file remains in the repo for later A/B testing.
