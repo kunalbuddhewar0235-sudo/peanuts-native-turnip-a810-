@@ -4,6 +4,20 @@ Status: planning branch only. No driver code or Peanuts Native NVN implementatio
 
 Target device: Nothing Phone 3a, Snapdragon 7s Gen 3 / Adreno 810, 8 GB RAM.
 
+## Primary objective: low latency and stable frame pacing
+
+Optimize for consistent frame delivery and low p95/p99 frame times, not peak benchmark FPS or maximum image quality. The first performance target is a stable 30 FPS (33.3 ms frame budget); only pursue 60 FPS (16.7 ms) if the complete CPU, replay, GPU, and present path can sustain it without thermal or memory instability.
+
+Priority order:
+1. Reduce long-frame spikes and queueing latency; measure p50, p95, p99, and maximum frame time.
+2. Identify CPU-side NVN recording/replay bottlenecks, encoder waits, guest-thread waits, and synchronization stalls before tuning GPU throughput.
+3. Avoid avoidable pipeline compilation on the frame-critical path; use asynchronous compilation and a persistent, valid pipeline cache where the app supports them.
+4. Reduce redundant state/descriptor updates and unnecessary barriers only when correctness is preserved and profiling proves they are costly.
+5. Prevent memory-pressure stalls and image-cache thrashing; preserve Android headroom rather than maximizing guest allocations.
+6. Keep presentation pacing bounded. Do not increase frames in flight or queue depth blindly: extra buffering can improve throughput while worsening input-to-display latency.
+
+Every performance change must be isolated, measured in the same repeatable scene, and reverted if p95/p99 latency, correctness, or stability regresses. Do not use a GPU clock floor, aggressive thread pinning, or speculative driver flags without device-specific evidence and thermal testing.
+
 ## Keep the layers separate
 
 Peanuts Native is a native compatibility layer. The game's NVN calls are handled by Peanuts Native's NVN implementation and replayed through its Android Vulkan backend. Turnip is the host Vulkan driver. NVN is not an API that can be added to `libvulkan_freedreno.so` by enabling a Mesa option.
@@ -37,6 +51,7 @@ Switch game
    - first present and Graphics self-test PASS
 4. For Luigi's Mansion 3, capture a reproducible scene and log; distinguish NVN translation/replay failures from Vulkan driver faults, Android memory pressure, and app termination.
 5. Change one layer at a time. Do not combine a Mesa driver update, NVN backend changes, memory-manager changes, and graphics settings in a single test.
+6. For each candidate change, compare the same scene and warm-up duration. Record frame-time percentiles, CPU replay/recording time, GPU time, submit+present time, acquire/fence waits, pipeline misses, texture uploads, memory/cache totals, and thermal state. Optimize the measured dominant contributor, not a guessed bottleneck.
 
 ## Acceptance criteria
 
@@ -44,6 +59,7 @@ Switch game
 - Graphics self-test passes without visual corruption.
 - The game reaches its first NVN frame and present.
 - Repeated scene tests do not show Vulkan validation/device-lost faults, KGSL faults, or Android low-memory termination.
+- The 30 FPS target has stable frame pacing with p95 frame time within the 33.3 ms budget in the chosen repeatable scene; report p99 and worst-case spikes separately.
 - Any claimed OpenGL/GLES capability is tested through a real EGL/Gallium application path; it must not be inferred from a Vulkan ZIP.
 
 ## Known limitations and safety
