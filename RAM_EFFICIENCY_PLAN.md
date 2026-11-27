@@ -48,6 +48,15 @@ Compare the same game scene and shader-cache state. Report p50/p95/p99/max frame
 
 ## Current branch status
 
-This document defines acceptance requirements; it is not a completed allocator optimization. The current build still compiles Mesa Turnip without a new RAM allocator patch. Peanuts Native source is not present in this repository, so its guest image cache and file-backed memory manager cannot be modified here.
+The build workflow now disables the experimental oversized-suballocator-BO release patch for a clean measurement baseline (commit e3af706). The patch file remains in the repository but is not applied by the build.
+
+**Instrumentation is not yet implemented.** Source inspection identified the correct lifetime boundaries:
+- tu_bo_init_new_explicit_iova() in src/freedreno/vulkan/tu_knl.cc sees successful BO creation after the KGSL backend returns.
+- kgsl_bo_finish() in src/freedreno/vulkan/tu_knl_kgsl.cc performs the final release only when the BO refcount reaches zero. Counting calls to the generic tu_bo_finish() would incorrectly count non-final reference drops as freed memory.
+- BOs imported through dma-buf and internally allocated BOs both need explicit accounting without double-counting shared handles.
+
+Next implementation step: add per-device atomic current/peak BO-byte counters at the successful allocation and final KGSL destruction boundaries, plus allocation count/failure counters and a compact periodic/final summary. Staging and transient-upload accounting must be instrumented separately; BO totals alone do not identify staging pressure. Do not re-enable the allocator policy patch until a same-scene baseline and A/B run are available.
+
+Peanuts Native source is not present in this repository, so its guest image cache and file-backed memory manager cannot be modified here.
 
 The phone has 8 GB RAM and Peanuts Native's documented baseline is 12 GB or more. A more efficient driver can reduce its own overhead but cannot guarantee Luigi's Mansion 3 will fit within the remaining system memory.
