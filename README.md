@@ -75,3 +75,8 @@ If import says **Not installed — not a valid driver package**, verify you sele
 - `tests/test_validator.py` — synthetic validator test only; not a fake driver.
 - `.github/workflows/build.yml` — GitHub Actions build and artifact upload.
 - `meta.json` — template only.
+
+
+## Stability branch
+
+For the conservative Nothing Phone 3a / Adreno 810 test sequence, rollback criteria, and interpretation limits, see [`STABILITY_TEST_PLAN.md`](STABILITY_TEST_PLAN.md). This is an experimental test plan; it does not claim a driver performance or compatibility improvement.
