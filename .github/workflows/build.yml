@@ -1,0 +1,82 @@
+name: Build Peanuts Native Turnip A810
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Mesa A8xx source branch/ref
+        required: true
+        default: turnip/gen8
+        type: string
+      api:
+        description: NDK target API (compiler target)
+        required: true
+        default: "33"
+        type: string
+      min_api:
+        description: Minimum Android API recorded in meta.json
+        required: true
+        default: "33"
+        type: string
+      sdk:
+        description: Mesa Android platform SDK
+        required: true
+        default: "36"
+        type: string
+      mesa_commit:
+        description: Optional immutable Mesa commit SHA
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: peanuts-native-turnip-a810-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout build project
+        uses: actions/checkout@v4
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl git unzip zip pkg-config ninja-build \
+            flex bison glslang-tools python3 python3-venv python3-pip perl
+      - name: Static checks
+        run: |
+          set -euo pipefail
+          bash -n build_turnip.sh
+          python3 -m py_compile scripts/apply_ndk_compat.py scripts/verify_driver_zip.py tests/test_validator.py tests/test_ndk_compat.py
+          python3 tests/test_validator.py
+          python3 tests/test_ndk_compat.py
+      - name: Build Turnip and ADPKG ZIP
+        env:
+          BRANCH: ${{ inputs.branch }}
+          API: ${{ inputs.api }}
+          MIN_API: ${{ inputs.min_api }}
+          SDK: ${{ inputs.sdk }}
+          MESA_COMMIT: ${{ inputs.mesa_commit }}
+        run: bash ./build_turnip.sh
+      - name: Verify final driver package
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(out/peanuts-native-turnip-a810-*.zip)
+          test "${#packages[@]}" -eq 1
+          unzip -t "${packages[0]}"
+          python3 scripts/verify_driver_zip.py "${packages[0]}"
+          unzip -Z1 "${packages[0]}" | sort | diff -u <(printf 'libvulkan_freedreno.so\nmeta.json\n') -
+          unzip -p "${packages[0]}" meta.json | python3 -m json.tool >/dev/null
+      - name: Upload installable driver ZIP and diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: peanuts-native-turnip-a810-minapi${{ inputs.min_api }}
+          path: |
+            out/peanuts-native-turnip-a810-*.zip
+            out/peanuts-native-turnip-a810-*.zip.sha256
+            out/elf-header.txt
+            out/elf-dynamic.txt
+          if-no-files-found: error
+          retention-days: 30

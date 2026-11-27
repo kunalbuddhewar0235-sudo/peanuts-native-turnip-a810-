@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "name": "Peanuts Native Turnip A810 (BUILD REQUIRED)",
+  "description": "Template only. Not an installable driver without the compiled libvulkan_freedreno.so.",
+  "author": "Mesa and whitebelyash contributors",
+  "packageVersion": "1",
+  "vendor": "Mesa",
+  "driverVersion": "0.0.0",
+  "minApi": 33,
+  "libraryName": "libvulkan_freedreno.so"
+}
