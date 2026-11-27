@@ -8,7 +8,11 @@ This repository builds an **experimental** Android ARM64 Mesa Turnip Vulkan driv
 - Community A8xx release notes list Adreno 810 but explicitly warn that it can be very slow and glitchy. This is not a performance guarantee.
 - Peanuts Native requires Android 13+, ARM64, Adreno and Vulkan 1.3. Its current FAQ says 12 GB RAM or more is documented; gameplay on 8 GB is untested. Your phone has 8 GB, so large builds/games may fail even with a working driver.
 - A successful build and a structurally valid ZIP do not prove the GPU driver will load, expose all needed Vulkan features, or run any particular game.
-- This environment cannot reach GitHub, so a full Mesa compile and live phone test have not been performed here. Use GitHub Actions for the networked build.
+- A full Mesa compile and live phone test are still required; use GitHub Actions for the networked build.
+
+## Memory stability work
+
+See [docs/MEMORY-STABILITY-A810.md](docs/MEMORY-STABILITY-A810.md) for the conservative 8 GB device profile and controlled A/B test procedure. No unverified allocator limits or forced GMEM/SYSMEM settings are enabled by default.
 
 ## Build settings
 
@@ -22,13 +26,12 @@ The minimum API is not the same thing as Mesa's platform SDK. Override them only
 
 ## Build on GitHub
 
-1. Create a GitHub repository and upload the **contents** of this source project (including `.github/workflows/build.yml`).
-2. Open **Actions → Build Peanuts Native Turnip A810 → Run workflow**.
-3. Keep defaults initially: branch `turnip/gen8`, target API `33`, min API `33`, SDK `36`.
-4. Wait for the build and static package validation to finish.
-5. Download the workflow artifact named `peanuts-native-turnip-a810-minapi33`.
-6. Extract the outer GitHub artifact archive. Inside it is the installable driver ZIP named `peanuts-native-turnip-a810-<commit>-api33.zip`.
-7. **Import that inner driver ZIP**, not this source ZIP and not the outer artifact ZIP.
+1. Open **Actions → Build Peanuts Native Turnip A810 → Run workflow**.
+2. Keep defaults initially: branch `turnip/gen8`, target API `33`, min API `33`, SDK `36`.
+3. Wait for the build and static package validation to finish.
+4. Download the workflow artifact named `peanuts-native-turnip-a810-minapi33`.
+5. Extract the outer GitHub artifact archive. Inside it is the installable driver ZIP named `peanuts-native-turnip-a810-<commit>-api33.zip`.
+6. **Import that inner driver ZIP**, not the source ZIP and not the outer artifact ZIP.
 
 ## Expected installable ZIP layout
 
@@ -45,7 +48,7 @@ libvulkan_freedreno.so
 
 In Peanuts Native: **Settings → Graphics → GPU driver → From a file → Pick a zip file**. If it installs, run **Settings → Help → Readiness check** and **Graphics self-test**. Keep **System** as the fallback; selecting System restores the phone's built-in driver for Peanuts Native.
 
-The FAQ says its readiness report identifies the GPU, Vulkan version and whether System or a custom driver was actually used. If a custom driver is selected but fails to load, the game log says the system driver is used instead.
+The readiness report identifies the GPU, Vulkan version and whether System or a custom driver was actually used. If a custom driver is selected but fails to load, the game log may show the system driver being used instead.
 
 ## What the build validates
 
@@ -72,6 +75,7 @@ If import says **Not installed — not a valid driver package**, verify you sele
 - `build_turnip.sh` — cross-build and package script.
 - `scripts/apply_ndk_compat.py` — guarded NDK compatibility edits.
 - `scripts/verify_driver_zip.py` — ADPKG/ELF structural validator.
-- `tests/test_validator.py` — synthetic validator test only; not a fake driver.
+- `tests/test_validator.py` — synthetic validator test only, not a fake driver.
 - `.github/workflows/build.yml` — GitHub Actions build and artifact upload.
+- `docs/MEMORY-STABILITY-A810.md` — conservative memory-stability profile.
 - `meta.json` — template only.
