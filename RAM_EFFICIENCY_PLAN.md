@@ -48,14 +48,14 @@ Compare the same game scene and shader-cache state. Report p50/p95/p99/max frame
 
 ## Current branch status
 
-The build workflow now disables the experimental oversized-suballocator-BO release patch for a clean measurement baseline (commit e3af706). The patch file remains in the repository but is not applied by the build.
+The build workflow disables the experimental oversized-suballocator-BO release patch, preserving allocator behavior for the measurement baseline. The patch file remains in the repository but is not applied by the build. The telemetry patcher is applied automatically during the build.
 
-**Instrumentation is not yet implemented.** Source inspection identified the correct lifetime boundaries:
+**KGSL BO lifetime telemetry is now implemented as a strict source patcher** (`scripts/apply_memory_telemetry.py`) and is invoked by `build_turnip.sh` after NDK compatibility edits. It records per-name live BO count/bytes, per-name peak bytes, aggregate current/peak named BO bytes, and backend allocation failures. The telemetry is logged when the Vulkan device is destroyed. The patcher fails closed if upstream source anchors change. It is not yet compiled or device-tested. Source inspection identified the lifetime boundaries:
 - tu_bo_init_new_explicit_iova() in src/freedreno/vulkan/tu_knl.cc sees successful BO creation after the KGSL backend returns.
 - kgsl_bo_finish() in src/freedreno/vulkan/tu_knl_kgsl.cc performs the final release only when the BO refcount reaches zero. Counting calls to the generic tu_bo_finish() would incorrectly count non-final reference drops as freed memory.
 - BOs imported through dma-buf and internally allocated BOs both need explicit accounting without double-counting shared handles.
 
-Next implementation step: add per-device atomic current/peak BO-byte counters at the successful allocation and final KGSL destruction boundaries, plus allocation count/failure counters and a compact periodic/final summary. Staging and transient-upload accounting must be instrumented separately; BO totals alone do not identify staging pressure. Do not re-enable the allocator policy patch until a same-scene baseline and A/B run are available.
+The telemetry uses the existing BO mutex at allocation/final-release boundaries (not generic reference-drop calls), retains zero-live name records so peak values survive until teardown, and reports named allocations. Allocation failures are counted at the generic backend BO creation boundary. It does not yet report sparse virtual BOs, map/unmap counts, a reliable staging-only total, periodic snapshots, or Peanuts Native guest image-cache counters. Do not interpret named BO totals as total KGSL residency or as staging-only memory. Those require additional source-level instrumentation and, for guest images, changes in Peanuts Native itself. Do not re-enable the allocator policy patch until a same-scene baseline and A/B run are available.
 
 Peanuts Native source is not present in this repository, so its guest image cache and file-backed memory manager cannot be modified here.
 
