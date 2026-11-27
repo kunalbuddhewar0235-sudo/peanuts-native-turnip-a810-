@@ -10,9 +10,9 @@ This repository builds an **experimental** Android ARM64 Mesa Turnip Vulkan driv
 - A successful build and a structurally valid ZIP do not prove the GPU driver will load, expose all needed Vulkan features, or run any particular game.
 - A full Mesa compile and live phone test are still required; use GitHub Actions for the networked build.
 
-## Memory stability work
+## Combined memory + stability branch
 
-See [docs/MEMORY-STABILITY-A810.md](docs/MEMORY-STABILITY-A810.md) for the conservative 8 GB device profile and controlled A/B test procedure. No unverified allocator limits or forced GMEM/SYSMEM settings are enabled by default.
+This branch is `experimental/a810-memory-stability`. It combines the conservative 8 GB profile in [docs/MEMORY-STABILITY-A810.md](docs/MEMORY-STABILITY-A810.md) with [STABILITY_TEST_PLAN.md](STABILITY_TEST_PLAN.md) and [A810_MEMORY_STABILITY_BUILD.md](A810_MEMORY_STABILITY_BUILD.md). It does **not** contain a validated allocator patch or modify Peanuts Native's image cache/file-backed memory manager. No unverified allocator limits or forced GMEM/SYSMEM settings are enabled by default.
 
 ## Build settings
 
