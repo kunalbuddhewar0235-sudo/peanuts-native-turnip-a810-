@@ -89,6 +89,15 @@ if (( NDK_MAJOR >= 29 )); then
   "$PY" "$ROOT/scripts/apply_ndk_compat.py" "$SRC"
 fi
 
+# Apply the RAM-efficiency patch against the exact fetched Mesa source.
+# The patch is deliberately narrow: retain the normal-sized suballocator cache,
+# but release oversized idle BOs instead of pinning them for device lifetime.
+PATCH_FILE="$ROOT/patches/0001-tu-suballoc-release-oversized-idle-bo.patch"
+[[ -s "$PATCH_FILE" ]] || { echo "Missing RAM-efficiency patch: $PATCH_FILE" >&2; exit 2; }
+git apply --check "$PATCH_FILE"
+git apply "$PATCH_FILE"
+echo "Applied RAM-efficiency patch: release oversized idle suballocator BOs"
+
 FULL_COMMIT="$(git rev-parse HEAD)"
 COMMIT="$(git rev-parse --short=12 HEAD)"
 MESA_VERSION="$(tr -d '\r\n' < VERSION)"
