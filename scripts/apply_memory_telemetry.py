@@ -16,11 +16,7 @@ def edit(rel, old, new, label):
     if not p.is_file():
         raise SystemExit(f"ERROR: telemetry source missing: {rel}")
     s = p.read_text(encoding="utf-8")
-    # A replacement fragment may legitimately occur elsewhere (for example,
-    # the device-init failure path and normal teardown both call the same
-    # cleanup helper). Treat it as complete only when the original anchor is
-    # absent; otherwise apply this specific edit as well.
-    if old not in s and new in s:
+    if new in s:
         print(f"ALREADY PATCHED: {label}")
         return
     n = s.count(old)
@@ -112,7 +108,7 @@ edit(
 edit(
  "src/freedreno/vulkan/tu_device.cc",
  "   _mesa_hash_table_destroy(device->bo_sizes, NULL);",
- "   tu_debug_bos_finish(device);",
+ "   /* Release retained telemetry records after the final snapshot. */\n   tu_debug_bos_finish(device);",
  "free retained telemetry records")
 
 print("Telemetry patch applied. This reports named Turnip BOs only; it does not measure total KGSL residency, staging-only memory, or Peanuts Native guest image-cache memory.")
