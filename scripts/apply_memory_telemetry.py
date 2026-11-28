@@ -27,36 +27,6 @@ def edit(rel, old, new, label):
 
 edit(
  "src/freedreno/vulkan/tu_device.h",
- "   uint64_t bo_alloc_failures;\n\n   /* Tracking of name -> size allocated for TU_DEBUG_BOS */",
- "   uint64_t bo_alloc_failures;\n   /* Successful KGSL sparse bind requests; cumulative, not live residency. */\n   uint64_t sparse_bind_count;\n   uint64_t sparse_bind_bytes;\n\n   /* Tracking of name -> size allocated for TU_DEBUG_BOS */",
- "sparse bind telemetry counters")
-
-edit(
- "src/freedreno/vulkan/tu_device.h",
- "void\ntu_debug_bos_alloc_failed(struct tu_device *dev);",
- "void\ntu_debug_bos_alloc_failed(struct tu_device *dev);\nvoid\ntu_debug_sparse_bind(struct tu_device *dev, uint64_t size);",
- "sparse bind telemetry declaration")
-
-edit(
- "src/freedreno/vulkan/tu_device.cc",
- "void\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
- "void\ntu_debug_sparse_bind(struct tu_device *dev, uint64_t size)\n{\n   mtx_lock(&dev->bo_mutex);\n   dev->sparse_bind_count++;\n   dev->sparse_bind_bytes += size;\n   mtx_unlock(&dev->bo_mutex);\n}\n\nvoid\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
- "sparse bind telemetry implementation")
-
-edit(
- "src/freedreno/vulkan/tu_device.cc",
- "   mesa_logi(\"Turnip KGSL BO total live-name sum: %u MB\\n\", DIV_ROUND_UP(size, 1024));",
- "   mesa_logi(\"Turnip KGSL BO total live-name sum: %u MB\\n\", DIV_ROUND_UP(size, 1024));\n   mesa_logi(\"Turnip KGSL sparse binds: %llu requests, %llu KiB cumulative mapped range\\n\",\n             (unsigned long long) dev->sparse_bind_count,\n             (unsigned long long) (dev->sparse_bind_bytes / 1024));",
- "sparse bind telemetry summary")
-
-edit(
- "src/freedreno/vulkan/tu_knl_kgsl.cc",
- "   if (ret) {\n      return vk_errorf(dev, VK_ERROR_OUT_OF_DEVICE_MEMORY,\n                       \"GPUMEM_BIND_RANGES failed (%s)\", strerror(errno));\n   }\n\n   return VK_SUCCESS;",
- "   if (ret) {\n      return vk_errorf(dev, VK_ERROR_OUT_OF_DEVICE_MEMORY,\n                       \"GPUMEM_BIND_RANGES failed (%s)\", strerror(errno));\n   }\n\n   tu_debug_sparse_bind(dev, range.length);\n   return VK_SUCCESS;",
- "count successful sparse GPU virtual-address bind ranges")
-
-edit(
- "src/freedreno/vulkan/tu_device.h",
  "   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
  "   /* Always-on KGSL BO telemetry; protected by bo_mutex. */\n   uint64_t bo_bytes_current;\n   uint64_t bo_bytes_peak;\n   uint64_t bo_alloc_failures;\n\n   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
  "per-device telemetry counters")
