@@ -11,12 +11,12 @@ if len(sys.argv) != 2:
     raise SystemExit("usage: apply_memory_telemetry.py MESA_SOURCE_DIR")
 root = Path(sys.argv[1])
 
-def edit(rel, old, new, label):
+def edit(rel, old, new, label, marker=None):
     p = root / rel
     if not p.is_file():
         raise SystemExit(f"ERROR: telemetry source missing: {rel}")
     s = p.read_text(encoding="utf-8")
-    if new in s:
+    if new in s or (marker is not None and marker in s):
         print(f"ALREADY PATCHED: {label}")
         return
     n = s.count(old)
@@ -29,13 +29,13 @@ edit(
  "src/freedreno/vulkan/tu_device.h",
  "   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
  "   /* Always-on KGSL BO telemetry; protected by bo_mutex. */\n   uint64_t bo_bytes_current;\n   uint64_t bo_bytes_peak;\n   uint64_t bo_alloc_failures;\n   uint64_t bo_telemetry_ops;\n\n   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
- "per-device telemetry counters")
+ "per-device telemetry counters",\n "Always-on KGSL BO telemetry")
 
 edit(
  "src/freedreno/vulkan/tu_device.h",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev);",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev);\nvoid\ntu_debug_bos_alloc_failed(struct tu_device *dev);\nvoid\ntu_debug_bos_finish(struct tu_device *dev);",
- "allocation failure and cleanup telemetry declarations")
+ "allocation failure and cleanup telemetry declarations",\n "tu_debug_bos_alloc_failed")
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
