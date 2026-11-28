@@ -67,7 +67,8 @@ edit(
  "src/freedreno/vulkan/tu_device.cc",
  "   mesa_logi(\"submitted %d bos (%d MB)\\n\", count, DIV_ROUND_UP(size, 1024));",
  "   mesa_logi(\"Turnip KGSL BO telemetry: live %llu KiB, peak %llu KiB, live BOs %u, allocation failures %llu\\n\",\n             (unsigned long long) (dev->bo_bytes_current / 1024),\n             (unsigned long long) (dev->bo_bytes_peak / 1024), count,\n             (unsigned long long) dev->bo_alloc_failures);\n   mesa_logi(\"Turnip KGSL BO total live-name sum: %u MB\\n\", DIV_ROUND_UP(size, 1024));",
- "aggregate BO telemetry summary")
+ "aggregate BO telemetry summary",
+ "Turnip KGSL BO telemetry:")
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
@@ -138,7 +139,8 @@ edit(
  "src/freedreno/vulkan/tu_device.cc",
  "   mesa_logi(\"Turnip KGSL BO total live-name sum: %u MB\\n\", DIV_ROUND_UP(size, 1024));",
  "   mesa_logi(\"Turnip KGSL map ops: CPU map %llu, CPU unmap %llu, sparse bind %llu, sparse VMA free %llu\\n\",\n             (unsigned long long) dev->cpu_map_ops,\n             (unsigned long long) dev->cpu_unmap_ops,\n             (unsigned long long) dev->sparse_bind_ops,\n             (unsigned long long) dev->sparse_vma_free_ops);\n   mesa_logi(\"Turnip KGSL fence waits: %llu calls, total %llu us, max %llu us\\n\",\n             (unsigned long long) dev->fence_wait_calls,\n             (unsigned long long) (dev->fence_wait_ns_total / 1000),\n             (unsigned long long) (dev->fence_wait_ns_max / 1000));\n   mesa_logi(\"submitted %d bos (%d MB)\\n\", count, DIV_ROUND_UP(size, 1024));",
- "mapping and fence wait report")
+ "mapping and fence wait report",
+ "Turnip KGSL map ops:")
 
 edit(
  "src/freedreno/vulkan/tu_knl_kgsl.cc",
