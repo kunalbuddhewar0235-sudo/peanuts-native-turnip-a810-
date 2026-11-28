@@ -50,6 +50,7 @@ tu_dump_bo_init
    tu_memory_trace_finish(device);
 
    if (FD_RD_DUMP(ENABLE))
+   tu_device_destroy_mutexes(device);
    _mesa_hash_table_destroy(device->bo_sizes, NULL);
 """,
     "src/freedreno/vulkan/tu_knl.cc": """   if (result != VK_SUCCESS)
