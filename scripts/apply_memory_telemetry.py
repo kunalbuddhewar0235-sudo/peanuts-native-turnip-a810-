@@ -146,8 +146,32 @@ edit(
 
 edit(
  "src/freedreno/vulkan/tu_knl_kgsl.cc",
- "   ret = safe_ioctl(dev->physical_device->local_fd,\n                    IOCTL_KGSL_GPUMEM_BIND_RANGES, &req);\n   if (ret) {",
- "   ret = safe_ioctl(dev->physical_device->local_fd,\n                    IOCTL_KGSL_GPUMEM_BIND_RANGES, &req);\n   if (ret) {",
- "sparse bind operation anchor")
+ "   if (ret) {\n      return vk_errorf(dev, VK_ERROR_OUT_OF_DEVICE_MEMORY,\n                       \"GPUMEM_BIND_RANGES failed (%s)\", strerror(errno));\n   }\n\n   return VK_SUCCESS;\n}\n\nstatic uint32_t\nkgsl_align_flag",
+ "   if (ret) {\n      return vk_errorf(dev, VK_ERROR_OUT_OF_DEVICE_MEMORY,\n                       \"GPUMEM_BIND_RANGES failed (%s)\", strerror(errno));\n   }\n\n   tu_debug_bos_sparse_event(dev, true);\n   return VK_SUCCESS;\n}\n\nstatic uint32_t\nkgsl_align_flag",
+ "count successful sparse GPU VA binds")
+
+edit(
+ "src/freedreno/vulkan/tu_knl_kgsl.cc",
+ "   bo->map = map;\n   TU_RMV(bo_map, dev, bo);",
+ "   bo->map = map;\n   tu_debug_bos_map_event(dev, true, true);\n   TU_RMV(bo_map, dev, bo);",
+ "count ordinary CPU mappings")
+
+edit(
+ "src/freedreno/vulkan/tu_knl_kgsl.cc",
+ "   if (bo->map) {\n      TU_RMV(bo_unmap, dev, bo);\n      munmap(bo->map, bo->size);",
+ "   if (bo->map) {\n      TU_RMV(bo_unmap, dev, bo);\n      tu_debug_bos_map_event(dev, true, false);\n      munmap(bo->map, bo->size);",
+ "count CPU unmaps")
+
+edit(
+ "src/freedreno/vulkan/tu_knl_kgsl.cc",
+ "   safe_ioctl(dev->physical_device->local_fd, IOCTL_KGSL_GPUOBJ_FREE, &req);\n}",
+ "   tu_debug_bos_sparse_event(dev, false);\n   safe_ioctl(dev->physical_device->local_fd, IOCTL_KGSL_GPUOBJ_FREE, &req);\n}",
+ "count sparse VMA frees")
+
+edit(
+ "src/freedreno/vulkan/tu_knl_kgsl.cc",
+ "   uint64_t abs_timeout_ns = os_time_get_nano() + timeout_ns;\n\n   return wait_timestamp_safe(queue->device->fd, queue->msm_queue_id,\n                              fence, abs_timeout_ns);",
+ "   uint64_t start_ns = os_time_get_nano();\n   uint64_t abs_timeout_ns = start_ns + timeout_ns;\n   VkResult result = wait_timestamp_safe(queue->device->fd, queue->msm_queue_id,\n                                         fence, abs_timeout_ns);\n   tu_debug_bos_wait_event(queue->device, os_time_get_nano() - start_ns);\n   return result;",
+ "measure KGSL queue fence wait duration")
 
 print("Telemetry patch applied. This reports named Turnip BOs only; it does not measure total KGSL residency, staging-only memory, or Peanuts Native guest image-cache memory.")
