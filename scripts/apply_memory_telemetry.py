@@ -95,9 +95,9 @@ edit(
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
- "   tu_device_destroy_mutexes(device);",
- "   /* Final snapshot after device-owned BO cleanup, before destroying the mutex. */\n   tu_debug_bos_print_stats(device);\n   tu_device_destroy_mutexes(device);",
- "final telemetry snapshot after BO cleanup")
+ "   util_sparse_array_finish(&device->bo_map);\n   tu_device_destroy_mutexes(device);\n\n   u_vector_finish(&device->zombie_vmas);",
+ "   util_sparse_array_finish(&device->bo_map);\n   /* Normal device teardown: report after owned BO cleanup, while bo_mutex lives. */\n   tu_debug_bos_print_stats(device);\n   tu_device_destroy_mutexes(device);\n\n   u_vector_finish(&device->zombie_vmas);",
+ "final telemetry snapshot on normal device teardown")
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
