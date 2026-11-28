@@ -35,7 +35,8 @@ edit(
  "src/freedreno/vulkan/tu_device.h",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev);",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev);\nvoid\ntu_debug_bos_alloc_failed(struct tu_device *dev);",
- "allocation failure telemetry declaration")
+ "void\ntu_debug_bos_print_stats(struct tu_device *dev);\nvoid\ntu_debug_bos_alloc_failed(struct tu_device *dev);\nvoid\ntu_debug_bos_finish(struct tu_device *dev);",
+ "allocation failure and cleanup telemetry declarations")
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
