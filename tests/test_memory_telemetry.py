@@ -78,13 +78,17 @@ with tempfile.TemporaryDirectory() as tmp:
         assert after == before, f"patcher is not idempotent for {rel}"
 
     device_cc = snapshots["src/freedreno/vulkan/tu_device.cc"]
-    assert "bo_bytes_peak" in device_cc\n    assert "bo_telemetry_ops" in device_cc\n    assert "% 256" in device_cc
+    assert "bo_bytes_peak" in device_cc
+    assert "bo_telemetry_ops" in device_cc
+    assert "% 256" in device_cc
     assert "peak_size" in device_cc
     assert "free((void *) debug_bos->name);" in device_cc
     assert "free(debug_bos);" in device_cc
     assert "void\ntu_debug_bos_finish(struct tu_device *dev)" in device_cc
     assert "hash_table_foreach(dev->bo_sizes, entry)" in device_cc
-    assert "tu_debug_bos_finish(device);" in device_cc\n    assert "Final snapshot after device-owned BO cleanup" in device_cc\n    assert device_cc.index("tu_debug_bos_print_stats(device);") < device_cc.index("tu_device_destroy_mutexes(device);")
+    assert "tu_debug_bos_finish(device);" in device_cc
+    assert "Final snapshot after device-owned BO cleanup" in device_cc
+    assert device_cc.index("tu_debug_bos_print_stats(device);") < device_cc.index("tu_device_destroy_mutexes(device);")
 
     # Fail closed if an expected upstream anchor is missing.
     bad = src / "bad"
