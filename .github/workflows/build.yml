@@ -1,5 +1,8 @@
 name: Build Peanuts Native Turnip A810
 on:
+  push:
+    branches:
+      - experimental/a810-memory-stability
   workflow_dispatch:
     inputs:
       branch:
