@@ -112,8 +112,8 @@ edit(
  "free retained telemetry records")
 
 
-// KGSL address-space and synchronization telemetry. These are operation
-// counters/timings, not estimates of resident physical memory.
+# KGSL address-space and synchronization telemetry. These are operation
+# counters/timings, not estimates of resident physical memory.
 edit(
  "src/freedreno/vulkan/tu_device.h",
  "   uint64_t bo_telemetry_ops;\n",
