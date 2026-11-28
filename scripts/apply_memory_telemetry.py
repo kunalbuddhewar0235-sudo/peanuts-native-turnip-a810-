@@ -95,6 +95,12 @@ edit(
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
+ "#ifdef HAVE_PERFETTO\n   tu_perfetto_destroy_state(&device->perfetto);\n#endif\n   tu_device_destroy_mutexes(device);\n   tu_drm_device_finish(device);",
+ "#ifdef HAVE_PERFETTO\n   tu_perfetto_destroy_state(&device->perfetto);\n#endif\n   /* Device creation failed: release telemetry records before mutex teardown. */\n   tu_debug_bos_finish(device);\n   tu_device_destroy_mutexes(device);\n   tu_drm_device_finish(device);",
+ "cleanup telemetry records on device-init failure")
+
+edit(
+ "src/freedreno/vulkan/tu_device.cc",
  "   util_sparse_array_finish(&device->bo_map);\n   tu_device_destroy_mutexes(device);\n\n   u_vector_finish(&device->zombie_vmas);",
  "   util_sparse_array_finish(&device->bo_map);\n   /* Normal device teardown: report after owned BO cleanup, while bo_mutex lives. */\n   tu_debug_bos_print_stats(device);\n   tu_device_destroy_mutexes(device);\n\n   u_vector_finish(&device->zombie_vmas);",
  "final telemetry snapshot on normal device teardown")
