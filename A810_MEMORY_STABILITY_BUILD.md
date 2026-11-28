@@ -2,7 +2,7 @@
 
 This branch combines the conservative memory-stability guidance from `docs/MEMORY-STABILITY-A810.md` with the repeatable stability test plan in `STABILITY_TEST_PLAN.md`.
 
-**This branch now applies one narrow compiled Turnip allocator change** from `patches/0001-tu-suballoc-release-oversized-idle-bo.patch`. It keeps the existing normal-sized suballocator cache but drops the suballocator's reference to an idle BO larger than that allocator's existing `default_size`, rather than retaining a large one-off allocation indefinitely. Other references (including in-flight users) remain protected by the BO refcount; the kernel reclaims the allocation only when it is no longer in use. This is a conservative retention policy, not a global RAM cap. It does not change Peanuts Native's NVN replay, guest image cache, file-backed memory policy, or Android low-memory-killer behavior. The patch is not yet device-validated.
+**Current workflow status: allocator-policy patch is disabled.** `build_turnip.sh` deliberately does not apply `patches/0001-tu-suballoc-release-oversized-idle-bo.patch`; it builds the upstream allocator behavior as a measurement baseline. The workflow attempts to apply `scripts/apply_memory_telemetry.py` to add diagnostic counters, but those counters are not an allocator optimization and are not a guest image-cache fix. The telemetry patch still requires passing CI and a full Mesa compile before it can be called build-validated. Nothing in this branch is device-validated.
 
 ## Build
 
@@ -22,4 +22,4 @@ Follow `STABILITY_TEST_PLAN.md`. Require readiness to confirm the custom driver 
 
 ## Scope
 
-The branch includes a targeted Mesa suballocator retention patch plus conservative configuration guidance and a stability test protocol. It does not modify Peanuts Native source, the NVN implementation, or the emulator's file-backed memory manager. Build success and ZIP validation are not runtime compatibility proof.
+The branch currently contains conservative configuration guidance, a stability test protocol, and an experimental Turnip telemetry patcher. It does not currently compile the oversized-idle-BO allocator patch, and it does not modify Peanuts Native source, the NVN implementation, or the emulator's file-backed memory manager. Build success and ZIP validation are not runtime compatibility proof.
