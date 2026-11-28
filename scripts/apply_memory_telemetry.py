@@ -111,4 +111,43 @@ edit(
  "   /* Release retained telemetry records after the final snapshot. */\n   tu_debug_bos_finish(device);",
  "free retained telemetry records")
 
+
+// KGSL address-space and synchronization telemetry. These are operation
+// counters/timings, not estimates of resident physical memory.
+edit(
+ "src/freedreno/vulkan/tu_device.h",
+ "   uint64_t bo_telemetry_ops;\n",
+ "   uint64_t bo_telemetry_ops;\n   uint64_t cpu_map_ops;\n   uint64_t cpu_unmap_ops;\n   uint64_t sparse_bind_ops;\n   uint64_t sparse_vma_free_ops;\n   uint64_t fence_wait_calls;\n   uint64_t fence_wait_ns_total;\n   uint64_t fence_wait_ns_max;\n",
+ "mapping and synchronization counters")
+
+edit(
+ "src/freedreno/vulkan/tu_device.h",
+ "void\ntu_debug_bos_alloc_failed(struct tu_device *dev);",
+ "void\ntu_debug_bos_alloc_failed(struct tu_device *dev);\nvoid\ntu_debug_bos_map_event(struct tu_device *dev, bool cpu_map, bool mapped);\nvoid\ntu_debug_bos_sparse_event(struct tu_device *dev, bool bind);\nvoid\ntu_debug_bos_wait_event(struct tu_device *dev, uint64_t wait_ns);",
+ "mapping and fence telemetry declarations")
+
+edit(
+ "src/freedreno/vulkan/tu_device.cc",
+ "void\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
+ "void\ntu_debug_bos_map_event(struct tu_device *dev, bool cpu_map, bool mapped)\n{\n   mtx_lock(&dev->bo_mutex);\n   if (cpu_map)\n      dev->cpu_map_ops += mapped;\n   else\n      dev->cpu_unmap_ops += !mapped;\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);\n}\n\nvoid\ntu_debug_bos_sparse_event(struct tu_device *dev, bool bind)\n{\n   mtx_lock(&dev->bo_mutex);\n   if (bind)\n      dev->sparse_bind_ops++;\n   else\n      dev->sparse_vma_free_ops++;\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);\n}\n\nvoid\ntu_debug_bos_wait_event(struct tu_device *dev, uint64_t wait_ns)\n{\n   mtx_lock(&dev->bo_mutex);\n   dev->fence_wait_calls++;\n   dev->fence_wait_ns_total += wait_ns;\n   dev->fence_wait_ns_max = MAX2(dev->fence_wait_ns_max, wait_ns);\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);\n}\n\nvoid\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
+ "mapping and synchronization telemetry implementation")
+
+edit(
+ "src/freedreno/vulkan/tu_device.cc",
+ "   mesa_logi(\"Turnip KGSL BO total live-name sum: %u MB\\n\", DIV_ROUND_UP(size, 1024));",
+ "   mesa_logi(\"Turnip KGSL map ops: CPU map %llu, CPU unmap %llu, sparse bind %llu, sparse VMA free %llu\\n\",\n             (unsigned long long) dev->cpu_map_ops,\n             (unsigned long long) dev->cpu_unmap_ops,\n             (unsigned long long) dev->sparse_bind_ops,\n             (unsigned long long) dev->sparse_vma_free_ops);\n   mesa_logi(\"Turnip KGSL fence waits: %llu calls, total %llu us, max %llu us\\n\",\n             (unsigned long long) dev->fence_wait_calls,\n             (unsigned long long) (dev->fence_wait_ns_total / 1000),\n             (unsigned long long) (dev->fence_wait_ns_max / 1000));\n   mesa_logi(\"Turnip KGSL BO total live-name sum: %u MB\\n\", DIV_ROUND_UP(size, 1024));",
+ "mapping and fence wait report")
+
+edit(
+ "src/freedreno/vulkan/tu_knl_kgsl.cc",
+ "   bo->map = map;\n   bo->iova = (uint64_t)map;",
+ "   bo->map = map;\n   tu_debug_bos_map_event(dev, true, true);\n   bo->iova = (uint64_t)map;",
+ "count replayable CPU mappings")
+
+edit(
+ "src/freedreno/vulkan/tu_knl_kgsl.cc",
+ "   ret = safe_ioctl(dev->physical_device->local_fd,\n                    IOCTL_KGSL_GPUMEM_BIND_RANGES, &req);\n   if (ret) {",
+ "   ret = safe_ioctl(dev->physical_device->local_fd,\n                    IOCTL_KGSL_GPUMEM_BIND_RANGES, &req);\n   if (ret) {",
+ "sparse bind operation anchor")
+
 print("Telemetry patch applied. This reports named Turnip BOs only; it does not measure total KGSL residency, staging-only memory, or Peanuts Native guest image-cache memory.")
