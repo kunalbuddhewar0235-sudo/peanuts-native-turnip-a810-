@@ -74,7 +74,8 @@ edit(
  "src/freedreno/vulkan/tu_device.cc",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
  "void\ntu_debug_bos_alloc_failed(struct tu_device *dev)\n{\n   mtx_lock(&dev->bo_mutex);\n   dev->bo_alloc_failures++;\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);\n}\n\nvoid\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
- "allocation failure counter implementation")
+ "allocation failure counter implementation",
+ "tu_debug_bos_alloc_failed(struct tu_device *dev)")
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
@@ -133,7 +134,8 @@ edit(
  "src/freedreno/vulkan/tu_device.cc",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
  "void\ntu_debug_bos_map_event(struct tu_device *dev, bool cpu_map, bool mapped)\n{\n   mtx_lock(&dev->bo_mutex);\n   if (cpu_map) {\n      if (mapped)\n         dev->cpu_map_ops++;\n      else\n         dev->cpu_unmap_ops++;\n   }\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);\n}\n\nvoid\ntu_debug_bos_sparse_event(struct tu_device *dev, bool bind)\n{\n   mtx_lock(&dev->bo_mutex);\n   if (bind)\n      dev->sparse_bind_ops++;\n   else\n      dev->sparse_vma_free_ops++;\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);\n}\n\nvoid\ntu_debug_bos_wait_event(struct tu_device *dev, uint64_t wait_ns)\n{\n   mtx_lock(&dev->bo_mutex);\n   dev->fence_wait_calls++;\n   dev->fence_wait_ns_total += wait_ns;\n   dev->fence_wait_ns_max = MAX2(dev->fence_wait_ns_max, wait_ns);\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);\n}\n\nvoid\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
- "mapping and synchronization telemetry implementation")
+ "mapping and synchronization telemetry implementation",
+ "tu_debug_bos_map_event(struct tu_device *dev, bool cpu_map, bool mapped)")
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
