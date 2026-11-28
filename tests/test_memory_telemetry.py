@@ -38,7 +38,13 @@ tu_debug_bos_print_stats(struct tu_device *dev)
 {
    if (likely(!dev->bo_sizes))
       return;
+   util_dynarray_fini(&dyn);
+
+   mtx_unlock(&dev->bo_mutex);
 }
+
+void
+tu_dump_bo_init
    if (TU_DEBUG(BOS))
       device->bo_sizes = _mesa_hash_table_create(NULL, _mesa_hash_string, _mesa_key_string_equal);
    tu_memory_trace_finish(device);
@@ -76,7 +82,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "peak_size" in device_cc
     assert "free((void *) debug_bos->name);" in device_cc
     assert "free(debug_bos);" in device_cc
-    assert "hash_table_foreach(device->bo_sizes, entry)" in device_cc
+    assert "void\ntu_debug_bos_finish(struct tu_device *dev)" in device_cc
+    assert "hash_table_foreach(dev->bo_sizes, entry)" in device_cc
+    assert "tu_debug_bos_finish(device);" in device_cc
 
     # Fail closed if an expected upstream anchor is missing.
     bad = src / "bad"
