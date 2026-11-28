@@ -117,6 +117,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "bo_bytes_peak" in device_cc
     assert "bo_telemetry_ops" in device_cc
     assert "tu_debug_bos_map_event" in device_cc
+    assert "dev->cpu_unmap_ops++;" in device_cc
+    assert "dev->cpu_map_ops++;" in device_cc
     assert "tu_debug_bos_sparse_event" in device_cc
     assert "tu_debug_bos_wait_event" in device_cc
     kgsl_cc = snapshots["src/freedreno/vulkan/tu_knl_kgsl.cc"]
