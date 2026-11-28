@@ -116,6 +116,14 @@ with tempfile.TemporaryDirectory() as tmp:
     device_cc = snapshots["src/freedreno/vulkan/tu_device.cc"]
     assert "bo_bytes_peak" in device_cc
     assert "bo_telemetry_ops" in device_cc
+    assert "tu_debug_bos_map_event" in device_cc
+    assert "tu_debug_bos_sparse_event" in device_cc
+    assert "tu_debug_bos_wait_event" in device_cc
+    kgsl_cc = snapshots["src/freedreno/vulkan/tu_knl_kgsl.cc"]
+    assert "tu_debug_bos_sparse_event(dev, true);" in kgsl_cc
+    assert "tu_debug_bos_sparse_event(dev, false);" in kgsl_cc
+    assert "tu_debug_bos_map_event(dev, true, false);" in kgsl_cc
+    assert "tu_debug_bos_wait_event(queue->device" in kgsl_cc
     assert "% 256" in device_cc
     assert "peak_size" in device_cc
     assert "free((void *) debug_bos->name);" in device_cc
