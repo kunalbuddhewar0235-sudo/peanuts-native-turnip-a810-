@@ -66,6 +66,33 @@ tu_dump_bo_init
 
    if ((mem_property & VK_MEMORY_PROPERTY_HOST_CACHED_BIT)
 """,
+    "src/freedreno/vulkan/tu_knl_kgsl.cc": """   bo->map = map;
+   bo->iova = (uint64_t)map;
+   bo->map = map;
+   TU_RMV(bo_map, dev, bo);
+   ret = safe_ioctl(dev->physical_device->local_fd,
+                    IOCTL_KGSL_GPUMEM_BIND_RANGES, &req);
+   if (ret) {
+      return vk_errorf(dev, VK_ERROR_OUT_OF_DEVICE_MEMORY,
+                       "GPUMEM_BIND_RANGES failed (%s)", strerror(errno));
+   }
+
+   return VK_SUCCESS;
+}
+
+static uint32_t
+kgsl_align_flag
+   if (bo->map) {
+      TU_RMV(bo_unmap, dev, bo);
+      munmap(bo->map, bo->size);
+   }
+   safe_ioctl(dev->physical_device->local_fd, IOCTL_KGSL_GPUOBJ_FREE, &req);
+}
+   uint64_t abs_timeout_ns = os_time_get_nano() + timeout_ns;
+
+   return wait_timestamp_safe(queue->device->fd, queue->msm_queue_id,
+                              fence, abs_timeout_ns);
+""",
 }
 
 with tempfile.TemporaryDirectory() as tmp:
