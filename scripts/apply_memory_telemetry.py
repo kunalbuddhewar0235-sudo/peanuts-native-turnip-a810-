@@ -29,13 +29,15 @@ edit(
  "src/freedreno/vulkan/tu_device.h",
  "   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
  "   /* Always-on KGSL BO telemetry; protected by bo_mutex. */\n   uint64_t bo_bytes_current;\n   uint64_t bo_bytes_peak;\n   uint64_t bo_alloc_failures;\n   uint64_t bo_telemetry_ops;\n\n   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
- "per-device telemetry counters",\n "Always-on KGSL BO telemetry")
+ "per-device telemetry counters",
+ "Always-on KGSL BO telemetry")
 
 edit(
  "src/freedreno/vulkan/tu_device.h",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev);",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev);\nvoid\ntu_debug_bos_alloc_failed(struct tu_device *dev);\nvoid\ntu_debug_bos_finish(struct tu_device *dev);",
- "allocation failure and cleanup telemetry declarations",\n "tu_debug_bos_alloc_failed")
+ "allocation failure and cleanup telemetry declarations",
+ "tu_debug_bos_alloc_failed")
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
