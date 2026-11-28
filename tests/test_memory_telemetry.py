@@ -57,6 +57,13 @@ tu_dump_bo_init
 
    if ((mem_property & VK_MEMORY_PROPERTY_HOST_CACHED_BIT)
 """,
+    "src/freedreno/vulkan/tu_knl_kgsl.cc": """   if (ret) {
+      return vk_errorf(dev, VK_ERROR_OUT_OF_DEVICE_MEMORY,
+                       "GPUMEM_BIND_RANGES failed (%s)", strerror(errno));
+   }
+
+   return VK_SUCCESS;
+""",
 }
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -85,6 +92,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "void\ntu_debug_bos_finish(struct tu_device *dev)" in device_cc
     assert "hash_table_foreach(dev->bo_sizes, entry)" in device_cc
     assert "tu_debug_bos_finish(device);" in device_cc
+    assert "tu_debug_sparse_bind(struct tu_device *dev, uint64_t size)" in device_cc
+    assert "sparse_bind_bytes" in device_cc
+    kgsl_cc = snapshots["src/freedreno/vulkan/tu_knl_kgsl.cc"]
+    assert "tu_debug_sparse_bind(dev, range.length);" in kgsl_cc
 
     # Fail closed if an expected upstream anchor is missing.
     bad = src / "bad"
