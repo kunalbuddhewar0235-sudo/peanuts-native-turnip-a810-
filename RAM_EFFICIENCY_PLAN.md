@@ -14,7 +14,7 @@ Target: Adreno 810 / KGSL on an 8 GB Nothing Phone 3a. The objective is to reduc
 
 The recent Luigi's Mansion 3 logs showed a rapidly growing image cache and GPU-written images retained by the emulator. That is not proof that Turnip's BO allocator is leaking. Profile the layers separately.
 
-## Required memory-efficient behavior for Turnip
+## Switch architecture research\n\nSee [SWITCH_HORIZON_MEMORY_GPU_MODEL.md](docs/SWITCH_HORIZON_MEMORY_GPU_MODEL.md) for the current firmware evidence boundary, documented Horizon GPU mapping model, Android/KGSL translation, and staged implementation plan. The firmware changelog does not publish allocator internals; no Switch-specific limits or ioctls are copied into Turnip.\n\n## Required memory-efficient behavior for Turnip
 
 1. **Accurate budgets:** use the real KGSL/Android heap information and supported Vulkan memory-budget data. Never invent heap sizes from the phone's 8 GB marketing RAM or advertise free memory that is not available.
 2. **Reuse before allocate:** reuse compatible existing BOs and staging/upload allocations where lifetime and synchronization permit; avoid duplicate transient buffers.
