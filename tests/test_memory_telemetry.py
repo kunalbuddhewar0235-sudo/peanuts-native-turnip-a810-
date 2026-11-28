@@ -55,6 +55,11 @@ tu_dump_bo_init
 
    u_vector_finish(&device->zombie_vmas);
    _mesa_hash_table_destroy(device->bo_sizes, NULL);
+#ifdef HAVE_PERFETTO
+   tu_perfetto_destroy_state(&device->perfetto);
+#endif
+   tu_device_destroy_mutexes(device);
+   tu_drm_device_finish(device);
 """,
     "src/freedreno/vulkan/tu_knl.cc": """   if (result != VK_SUCCESS)
       return result;
@@ -90,7 +95,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "free(debug_bos);" in device_cc
     assert "void\ntu_debug_bos_finish(struct tu_device *dev)" in device_cc
     assert "hash_table_foreach(dev->bo_sizes, entry)" in device_cc
-    assert "tu_debug_bos_finish(device);" in device_cc
+    assert device_cc.count("tu_debug_bos_finish(device);") == 2
     assert "Normal device teardown: report after owned BO cleanup" in device_cc
     assert "util_sparse_array_finish(&device->bo_map);" in device_cc
     assert device_cc.index("tu_debug_bos_print_stats(device);") < device_cc.index("tu_device_destroy_mutexes(device);")
