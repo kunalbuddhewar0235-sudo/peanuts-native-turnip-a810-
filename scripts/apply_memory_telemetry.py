@@ -93,8 +93,14 @@ edit(
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
+ "   util_dynarray_fini(&dyn);\n\n   mtx_unlock(&dev->bo_mutex);\n}\n\nvoid\ntu_dump_bo_init",
+ "   util_dynarray_fini(&dyn);\n\n   mtx_unlock(&dev->bo_mutex);\n}\n\nvoid\ntu_debug_bos_finish(struct tu_device *dev)\n{\n   if (!dev->bo_sizes)\n      return;\n\n   hash_table_foreach(dev->bo_sizes, entry) {\n      struct tu_debug_bos_entry *debug_bos =\n         (struct tu_debug_bos_entry *) entry->data;\n      free((void *) debug_bos->name);\n      free(debug_bos);\n   }\n   _mesa_hash_table_destroy(dev->bo_sizes, NULL);\n   dev->bo_sizes = NULL;\n}\n\nvoid\ntu_dump_bo_init",
+ "define telemetry cleanup after entry type")
+
+edit(
+ "src/freedreno/vulkan/tu_device.cc",
  "   _mesa_hash_table_destroy(device->bo_sizes, NULL);",
- "   if (device->bo_sizes) {\n      /* Free retained zero-live entries used to preserve per-name peaks. */\n      hash_table_foreach(device->bo_sizes, entry) {\n         struct tu_debug_bos_entry *debug_bos = entry->data;\n         free((void *) debug_bos->name);\n         free(debug_bos);\n      }\n      _mesa_hash_table_destroy(device->bo_sizes, NULL);\n   }",
- "free telemetry records at device teardown")
+ "   tu_debug_bos_finish(device);",
+ "call telemetry cleanup at device teardown")
 
 print("Telemetry patch applied. This reports named Turnip BOs only; it does not measure total KGSL residency, staging-only memory, or Peanuts Native guest image-cache memory.")
