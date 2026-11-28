@@ -33,7 +33,6 @@ tu_debug_bos_print_stats(struct tu_device *dev);
       mesa_logi("%30s: %4d bos, %lld kb\\n", debug_bos->name, debug_bos->count,
                 (long long) (debug_bos->size / 1024));
    mesa_logi("submitted %d bos (%d MB)\\n", count, DIV_ROUND_UP(size, 1024));
-   mesa_logi("Turnip KGSL BO total live-name sum: %u MB\\n", DIV_ROUND_UP(size, 1024));
 void
 tu_debug_bos_print_stats(struct tu_device *dev)
 {
