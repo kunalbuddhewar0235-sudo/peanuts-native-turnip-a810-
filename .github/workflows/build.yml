@@ -62,7 +62,6 @@ jobs:
           MIN_API: ${{ inputs.min_api }}
           SDK: ${{ inputs.sdk }}
           MESA_COMMIT: ${{ inputs.mesa_commit }}
-          MESA_COMMIT: ${{ inputs.mesa_commit }}
         run: bash ./build_turnip.sh
       - name: Verify final driver package
         run: |
