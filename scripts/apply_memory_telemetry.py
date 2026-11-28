@@ -28,7 +28,7 @@ def edit(rel, old, new, label):
 edit(
  "src/freedreno/vulkan/tu_device.h",
  "   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
- "   /* Always-on KGSL BO telemetry; protected by bo_mutex. */\n   uint64_t bo_bytes_current;\n   uint64_t bo_bytes_peak;\n   uint64_t bo_alloc_failures;\n\n   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
+ "   /* Always-on KGSL BO telemetry; protected by bo_mutex. */\n   uint64_t bo_bytes_current;\n   uint64_t bo_bytes_peak;\n   uint64_t bo_alloc_failures;\n   uint64_t bo_telemetry_ops;\n\n   /* Tracking of name -> size allocated for TU_DEBUG_BOS */\n   struct hash_table *bo_sizes;",
  "per-device telemetry counters")
 
 edit(
@@ -46,13 +46,13 @@ edit(
 edit(
  "src/freedreno/vulkan/tu_device.cc",
  "   debug_bos->count++;\n   debug_bos->size += align(size, 4096);\n   mtx_unlock(&dev->bo_mutex);",
- "   debug_bos->count++;\n   debug_bos->size += align(size, 4096);\n   debug_bos->peak_size = MAX2(debug_bos->peak_size, debug_bos->size);\n   dev->bo_bytes_current += align(size, 4096);\n   dev->bo_bytes_peak = MAX2(dev->bo_bytes_peak, dev->bo_bytes_current);\n   mtx_unlock(&dev->bo_mutex);",
+ "   debug_bos->count++;\n   debug_bos->size += align(size, 4096);\n   debug_bos->peak_size = MAX2(debug_bos->peak_size, debug_bos->size);\n   dev->bo_bytes_current += align(size, 4096);\n   dev->bo_bytes_peak = MAX2(dev->bo_bytes_peak, dev->bo_bytes_current);\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   /* Periodic snapshots help preserve evidence before abrupt process death. */\n   if (report)\n      tu_debug_bos_print_stats(dev);",
  "current and peak byte accounting")
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
  "   debug_bos->count--;\n   debug_bos->size -= align(bo->size, 4096);\n   if (!debug_bos->count) {\n      _mesa_hash_table_remove(dev->bo_sizes, entry);\n      free((void *) debug_bos->name);\n      free(debug_bos);\n   }\n   mtx_unlock(&dev->bo_mutex);",
- "   assert(debug_bos->count > 0);\n   assert(debug_bos->size >= align(bo->size, 4096));\n   assert(dev->bo_bytes_current >= align(bo->size, 4096));\n   debug_bos->count--;\n   debug_bos->size -= align(bo->size, 4096);\n   dev->bo_bytes_current -= align(bo->size, 4096);\n   /* Keep zero-live entries until device teardown so their high-water marks\n    * remain available in the final report. */\n   mtx_unlock(&dev->bo_mutex);",
+ "   assert(debug_bos->count > 0);\n   assert(debug_bos->size >= align(bo->size, 4096));\n   assert(dev->bo_bytes_current >= align(bo->size, 4096));\n   debug_bos->count--;\n   debug_bos->size -= align(bo->size, 4096);\n   dev->bo_bytes_current -= align(bo->size, 4096);\n   /* Keep zero-live entries until device teardown so their high-water marks\n    * remain available in the final report. */\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);",
  "preserve per-name peaks and decrement live bytes")
 
 edit(
@@ -70,7 +70,7 @@ edit(
 edit(
  "src/freedreno/vulkan/tu_device.cc",
  "void\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
- "void\ntu_debug_bos_alloc_failed(struct tu_device *dev)\n{\n   mtx_lock(&dev->bo_mutex);\n   dev->bo_alloc_failures++;\n   mtx_unlock(&dev->bo_mutex);\n}\n\nvoid\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
+ "void\ntu_debug_bos_alloc_failed(struct tu_device *dev)\n{\n   mtx_lock(&dev->bo_mutex);\n   dev->bo_alloc_failures++;\n   bool report = (++dev->bo_telemetry_ops % 256) == 0;\n   mtx_unlock(&dev->bo_mutex);\n   if (report)\n      tu_debug_bos_print_stats(dev);\n}\n\nvoid\ntu_debug_bos_print_stats(struct tu_device *dev)\n{",
  "allocation failure counter implementation")
 
 edit(
@@ -79,11 +79,7 @@ edit(
  "   /* Keep BO telemetry enabled in release builds; updates happen only at\n    * allocation/final-release boundaries and are serialized by bo_mutex. */\n   device->bo_sizes = _mesa_hash_table_create(NULL, _mesa_hash_string, _mesa_key_string_equal);",
  "always-on lightweight BO telemetry")
 
-edit(
- "src/freedreno/vulkan/tu_device.cc",
- "   tu_memory_trace_finish(device);\n\n   if (FD_RD_DUMP(ENABLE))",
- "   /* Report before teardown while all live BO names and peak counters exist. */\n   tu_debug_bos_print_stats(device);\n\n   tu_memory_trace_finish(device);\n\n   if (FD_RD_DUMP(ENABLE))",
- "device teardown telemetry report")
+
 
 edit(
  "src/freedreno/vulkan/tu_knl.cc",
@@ -99,8 +95,14 @@ edit(
 
 edit(
  "src/freedreno/vulkan/tu_device.cc",
+ "   tu_device_destroy_mutexes(device);",
+ "   /* Final snapshot after device-owned BO cleanup, before destroying the mutex. */\n   tu_debug_bos_print_stats(device);\n   tu_device_destroy_mutexes(device);",
+ "final telemetry snapshot after BO cleanup")
+
+edit(
+ "src/freedreno/vulkan/tu_device.cc",
  "   _mesa_hash_table_destroy(device->bo_sizes, NULL);",
  "   tu_debug_bos_finish(device);",
- "call telemetry cleanup at device teardown")
+ "free retained telemetry records")
 
 print("Telemetry patch applied. This reports named Turnip BOs only; it does not measure total KGSL residency, staging-only memory, or Peanuts Native guest image-cache memory.")
