@@ -43,13 +43,14 @@ Install the Termux packages and authenticate GitHub CLI:
 pkg update
 pkg install git gh jq python coreutils
 gh auth login
+termux-setup-storage
 git clone https://github.com/kunalbuddhewar0235-sudo/peanuts-native-turnip-a810-.git
 cd peanuts-native-turnip-a810-
 git checkout experimental/a810-memory-stability
 bash termux_build.sh
 ```
 
-The script dispatches the build with API 33 / SDK 36 / minApi 33, waits for CI, downloads the artifact, checks its SHA-256 and ADPKG/ELF structure, and copies the inner installable ZIP to `~/PeanutsNative-A810/`. It does not install or select the driver automatically.
+The script dispatches the build with API 33 / SDK 36 / minApi 33, waits for CI, downloads the artifact, checks its SHA-256 and ADPKG/ELF structure, and copies the inner installable ZIP to `~/storage/downloads/PeanutsNative-A810/` so Android file pickers can reach it. It does not install or select the driver automatically.
 
 ## Expected installable ZIP layout
 
