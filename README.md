@@ -33,6 +33,24 @@ The minimum API is not the same thing as Mesa's platform SDK. Override them only
 5. Extract the outer GitHub artifact archive. Inside it is the installable driver ZIP named `peanuts-native-turnip-a810-<commit>-api33.zip`.
 6. **Import that inner driver ZIP**, not the source ZIP and not the outer artifact ZIP.
 
+## Run the build from Termux
+
+Termux is the phone-side controller and artifact verifier. The Mesa cross-build runs on the repository's GitHub Actions Linux x86_64 runner; the existing build script depends on Linux x86_64 NDK host tools and is not a native Termux build.
+
+Install the Termux packages and authenticate GitHub CLI:
+
+```sh
+pkg update
+pkg install git gh jq python coreutils
+gh auth login
+git clone https://github.com/kunalbuddhewar0235-sudo/peanuts-native-turnip-a810-.git
+cd peanuts-native-turnip-a810-
+git checkout experimental/a810-memory-stability
+bash termux_build.sh
+```
+
+The script dispatches the build with API 33 / SDK 36 / minApi 33, waits for CI, downloads the artifact, checks its SHA-256 and ADPKG/ELF structure, and copies the inner installable ZIP to `~/PeanutsNative-A810/`. It does not install or select the driver automatically.
+
 ## Expected installable ZIP layout
 
 Exactly two root entries:
