@@ -9,7 +9,11 @@ API="${API:-33}"
 SDK="${SDK:-36}"
 MIN_API="${MIN_API:-33}"
 ARTIFACT_NAME="peanuts-native-turnip-a810-minapi${MIN_API}"
-DEST="${DEST:-$HOME/PeanutsNative-A810}"
+DEST="${DEST:-$HOME/storage/downloads/PeanutsNative-A810}"
+if [[ "$DEST" == "$HOME/storage/downloads/"* && ! -d "$HOME/storage/downloads" ]]; then
+  echo "Shared storage is not set up. Run: termux-setup-storage, then rerun this script." >&2
+  exit 2
+fi
 mkdir -p "$DEST"
 
 for cmd in gh jq python3 sha256sum; do
