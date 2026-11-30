@@ -10,6 +10,10 @@ This repository builds an **experimental** Android ARM64 Mesa Turnip Vulkan driv
 - A successful build and a structurally valid ZIP do not prove the GPU driver will load, expose all needed Vulkan features, or run any particular game.
 - A full Mesa compile and live phone test are still required; use GitHub Actions for the networked build.
 
+## Horizon firmware reverse-engineering integration
+
+The complete 23.5.0 findings-to-project mapping is tracked in [docs/HORIZON-FIRMWARE-23.5.0-INTEGRATION.md](docs/HORIZON-FIRMWARE-23.5.0-INTEGRATION.md). It covers CPU cache/TLB, zeroing, exceptions/vectors, SVC, scheduler leads, filesystem/cache semantics, firmware inventory, runtime diagnostics, and the Vulkan/KGSL boundary. This is an evidence and implementation register, not a claim that all findings have already been implemented or device-tested. Horizon privileged kernel instructions are not copied into Android userspace.
+
 ## Combined memory + stability branch
 
 This branch is `experimental/a810-memory-stability`. It combines the conservative 8 GB profile in [docs/MEMORY-STABILITY-A810.md](docs/MEMORY-STABILITY-A810.md) with [STABILITY_TEST_PLAN.md](STABILITY_TEST_PLAN.md) and [A810_MEMORY_STABILITY_BUILD.md](A810_MEMORY_STABILITY_BUILD.md). It does **not** contain a validated allocator patch or modify Peanuts Native's image cache/file-backed memory manager. No unverified allocator limits or forced GMEM/SYSMEM settings are enabled by default.
