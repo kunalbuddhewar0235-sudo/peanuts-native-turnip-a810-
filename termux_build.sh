@@ -65,9 +65,10 @@ ACTUAL="$(sha256sum "$PACKAGE" | awk '{print $1}')"
   exit 1
 }
 
-python3 - "$PACKAGE" <<'PY'
+python3 - "$PACKAGE" "$MIN_API" <<'PY'
 import json, struct, sys, zipfile
 p = sys.argv[1]
+expected_min_api = int(sys.argv[2])
 with zipfile.ZipFile(p) as z:
     assert z.testzip() is None, "ZIP CRC failure"
     names = set(z.namelist())
@@ -75,9 +76,9 @@ with zipfile.ZipFile(p) as z:
     m = json.loads(z.read("meta.json"))
     assert m.get("schemaVersion") == 1
     assert m.get("libraryName") == "libvulkan_freedreno.so"
-    assert m.get("minApi") == 33, f"unexpected minApi: {m.get('minApi')}"
+    assert m.get("minApi") == expected_min_api, f"unexpected minApi: {m.get('minApi')}"
     b = z.read("libvulkan_freedreno.so")
-    assert b[:4] == b"\\x7fELF" and b[4] == 2 and b[5] == 1
+    assert b[:4] == bytes.fromhex("7f454c46") and b[4] == 2 and b[5] == 1
     typ, machine = struct.unpack_from("<HH", b, 16)
     assert typ == 3 and machine == 183, "not an AArch64 ET_DYN shared library"
     print("PACKAGE PASS:", m["name"], "| Mesa", m["driverVersion"], "|", len(b), "bytes")
