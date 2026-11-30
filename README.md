@@ -10,9 +10,11 @@ This repository builds an **experimental** Android ARM64 Mesa Turnip Vulkan driv
 - A successful build and a structurally valid ZIP do not prove the GPU driver will load, expose all needed Vulkan features, or run any particular game.
 - A full Mesa compile and live phone test are still required; use GitHub Actions for the networked build.
 
-## Combined memory + stability branch
+## Full firmware reverse-engineering integration branch
 
-This branch is `experimental/a810-memory-stability`. It combines the conservative 8 GB profile in [docs/MEMORY-STABILITY-A810.md](docs/MEMORY-STABILITY-A810.md) with [STABILITY_TEST_PLAN.md](STABILITY_TEST_PLAN.md) and [A810_MEMORY_STABILITY_BUILD.md](A810_MEMORY_STABILITY_BUILD.md). It does **not** contain a validated allocator patch or modify Peanuts Native's image cache/file-backed memory manager. No unverified allocator limits or forced GMEM/SYSMEM settings are enabled by default.
+This branch is `experimental/a810-full-firmware-integration`. It retains the conservative memory/stability baseline and adds [docs/FIRMWARE_23_5_0_FULL_INTEGRATION.md](docs/FIRMWARE_23_5_0_FULL_INTEGRATION.md), a source-to-project mapping for **all categories** in the 26-report Switch firmware 23.5.0 reverse-engineering bundle: CPU cache maintenance, zeroing, TLB/address spaces, exceptions/vectors, scheduling, guest execution/SVC/TLS, filesystem/storage, memory budgets, GPU resources, and device diagnostics. It explicitly separates runtime-owned work from Turnip/KGSL-owned work and records evidence limits and test gates. This is an integration specification, not a claim that every item is already implemented or device-tested.
+
+The inherited `experimental/a810-memory-stability` branch remains the known baseline. The full-integration branch does not enable speculative allocator limits, forced GMEM/SYSMEM settings, or unverified cache policies.
 
 ## Build settings
 
@@ -46,7 +48,7 @@ gh auth login
 termux-setup-storage
 git clone https://github.com/kunalbuddhewar0235-sudo/peanuts-native-turnip-a810-.git
 cd peanuts-native-turnip-a810-
-git checkout experimental/a810-memory-stability
+git checkout experimental/a810-full-firmware-integration
 bash termux_build.sh
 ```
 
