@@ -60,7 +60,7 @@ fi
 
 CC="$BIN/aarch64-linux-android${API}-clang"
 CXX="$BIN/aarch64-linux-android${API}-clang++"
-for f in "$CC" "$CXX" "$BIN/llvm-ar" "$BIN/llvm-strip" "$BIN/llvm-readelf" "$BIN/ld.lld"; do
+for f in "$CC" "$CXX" "$BIN/llvm-ar" "$BIN/llvm-strip" "$BIN/llvm-readelf" "$BIN/llvm-nm" "$BIN/ld.lld"; do
   [[ -x "$f" ]] || { echo "Required NDK tool missing: $f" >&2; exit 2; }
 done
 
@@ -179,6 +179,13 @@ install -m 0644 "${libs[0]}" "$PKG/libvulkan_freedreno.so"
 grep -q 'Machine:.*AArch64' "$OUT/elf-header.txt" || {
   echo "Output library is not an AArch64 ELF" >&2; exit 1;
 }
+# Peanuts Native loads this library through Android's Vulkan HAL hook. An
+# ELF with the right CPU ABI but no HAL module entry point is not loadable.
+"$BIN/llvm-nm" -D --defined-only "$PKG/libvulkan_freedreno.so" > "$OUT/elf-dynamic-symbols.txt"
+if ! awk '($NF == "HMI") { found = 1 } END { exit !found }' "$OUT/elf-dynamic-symbols.txt"; then
+  echo "Android Vulkan HAL entry point HMI is missing from libvulkan_freedreno.so" >&2
+  exit 1
+fi
 "$BIN/llvm-readelf" -d "$PKG/libvulkan_freedreno.so" > "$OUT/elf-dynamic.txt"
 
 # Generate metadata from the actual source revision. The ADPKG minApi is not
